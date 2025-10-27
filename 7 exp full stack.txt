@@ -1,0 +1,345 @@
+//7.1 experiment
+
+
+const express = require("express");
+const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+
+
+const app = express();
+app.use(bodyParser.json());
+
+// -------------------------
+// 1️⃣ MongoDB Connection
+// -------------------------
+mongoose.connect("mongodb://localhost:27017/productdb", {
+  useNewUrlParser: true,
+  useUnifiedTopology: true
+})
+.then(() => console.log("✅ Connected to MongoDB"))
+.catch(err => console.error("❌ MongoDB connection failed:", err));
+
+// -------------------------
+// 2️⃣ Define Product Schema
+// -------------------------
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true },
+  category: String,
+  inStock: { type: Boolean, default: true }
+});
+
+// Create model
+const Product = mongoose.model("Product", productSchema);
+
+// -------------------------
+// 3️⃣ CRUD Routes
+// -------------------------
+
+// ➕ CREATE a new product
+app.post("/products", async (req, res) => {
+  try {
+    const product = new Product(req.body);
+    await product.save();
+    res.status(201).json({ message: "Product created successfully", product });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// 📜 READ all products
+app.get("/products", async (req, res) => {
+  try {
+    const products = await Product.find();
+    res.json(products);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 🔍 READ a product by ID
+app.get("/products/:id", async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: "Product not found" });
+    res.json(product);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ✏️ UPDATE a product by ID
+app.put("/products/:id", async (req, res) => {
+  try {
+    const updated = await Product.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(404).json({ message: "Product not found" });
+    res.json({ message: "Product updated successfully", product: updated });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ❌ DELETE a product by ID
+app.delete("/products/:id", async (req, res) => {
+  try {
+    const deleted = await Product.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Product not found" });
+    res.json({ message: "Product deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// -------------------------
+// 4️⃣ Start the Server
+// -------------------------
+const PORT = 3000;
+app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+
+
+
+
+
+
+//7.2 EXPERIMENT
+
+const express = require("express");
+const bodyParser = require("body-parser");
+const mongoose = require("mongoose");
+const path = require("path");
+
+const studentRoutes = require("./routes/studentRoutes");
+const connectDB = require("./config/db");
+
+const app = express();
+
+// Middleware
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+// Connect to MongoDB
+connectDB();
+
+// Routes
+app.use("/students", studentRoutes);
+
+// Serve frontend
+app.use(express.static(path.join(__dirname, "views")));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "index.html"));
+});
+
+// Start Server
+const PORT = 3000;
+app.listen(PORT, () => console.log(`🚀 Server running at http://localhost:${PORT}`));
+const Student = require("../models/studentModel");
+
+// 🟢 Create Student
+exports.createStudent = async (req, res) => {
+  try {
+    const student = new Student(req.body);
+    await student.save();
+    res.status(201).json({ message: "Student added successfully", student });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
+// 📜 Get All Students
+exports.getAllStudents = async (req, res) => {
+  try {
+    const students = await Student.find();
+    res.json(students);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// 🔍 Get One Student
+exports.getStudentById = async (req, res) => {
+  try {
+    const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).json({ message: "Student not found" });
+    res.json(student);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// ✏️ Update Student
+exports.updateStudent = async (req, res) => {
+  try {
+    const updated = await Student.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!updated) return res.status(404).json({ message: "Student not found" });
+    res.json({ message: "Student updated successfully", updated });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+};
+
+// ❌ Delete Student
+exports.deleteStudent = async (req, res) => {
+  try {
+    const deleted = await Student.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Student not found" });
+    res.json({ message: "Student deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+
+
+
+
+//7.3 experiment
+// ===========================================
+// E-commerce Catalog using MongoDB & Mongoose
+// Nested Document Example (FullStack 7.3)
+// ===========================================
+
+const express = require("express");
+const mongoose = require("mongoose");
+const bodyParser = require("body-parser");
+
+// Initialize Express App
+const app = express();
+app.use(bodyParser.json());
+
+// -------------------------------------------
+// 1️⃣ Connect to MongoDB
+// -------------------------------------------
+mongoose.connect("mongodb://localhost:27017/ecommerceCatalog", {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => console.log("✅ Connected to MongoDB"))
+.catch((err) => console.error("❌ MongoDB connection failed:", err));
+
+// -------------------------------------------
+// 2️⃣ Define Mongoose Schema with Nested Documents
+// -------------------------------------------
+
+// Product Schema (embedded inside Category)
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true },
+  brand: String,
+  inStock: { type: Boolean, default: true },
+});
+
+// Category Schema containing an array of Products
+const categorySchema = new mongoose.Schema({
+  categoryName: { type: String, required: true },
+  description: String,
+  products: [productSchema], // Nested array of products
+});
+
+// Model
+const Category = mongoose.model("Category", categorySchema);
+
+// -------------------------------------------
+// 3️⃣ CRUD Operations for E-commerce Catalog
+// -------------------------------------------
+
+// ➕ CREATE new category with products
+app.post("/categories", async (req, res) => {
+  try {
+    const category = new Category(req.body);
+    await category.save();
+    res.status(201).json({ message: "Category created successfully", category });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// 📜 READ all categories
+app.get("/categories", async (req, res) => {
+  try {
+    const categories = await Category.find();
+    res.json(categories);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 🔍 READ a single category by ID
+app.get("/categories/:id", async (req, res) => {
+  try {
+    const category = await Category.findById(req.params.id);
+    if (!category) return res.status(404).json({ message: "Category not found" });
+    res.json(category);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ✏️ UPDATE category or add products
+app.put("/categories/:id", async (req, res) => {
+  try {
+    const updated = await Category.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updated) return res.status(404).json({ message: "Category not found" });
+    res.json({ message: "Category updated successfully", category: updated });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ➕ ADD a product to an existing category
+app.post("/categories/:id/products", async (req, res) => {
+  try {
+    const category = await Category.findById(req.params.id);
+    if (!category) return res.status(404).json({ message: "Category not found" });
+
+    category.products.push(req.body);
+    await category.save();
+    res.json({ message: "Product added successfully", category });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ❌ DELETE a product from a category by product ID
+app.delete("/categories/:categoryId/products/:productId", async (req, res) => {
+  try {
+    const category = await Category.findById(req.params.categoryId);
+    if (!category) return res.status(404).json({ message: "Category not found" });
+
+    category.products = category.products.filter(
+      (p) => p._id.toString() !== req.params.productId
+    );
+    await category.save();
+    res.json({ message: "Product deleted successfully", category });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ❌ DELETE a category
+app.delete("/categories/:id", async (req, res) => {
+  try {
+    const deleted = await Category.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Category not found" });
+    res.json({ message: "Category deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// -------------------------------------------
+// 4️⃣ Start the Server
+// -------------------------------------------
+const PORT = 4000;
+app.listen(PORT, () =>
+  console.log(`🚀 E-commerce Catalog API running on http://localhost:${PORT}`)
+);
+
